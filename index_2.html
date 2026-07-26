@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RX-16 Groove Station</title>
+<style>
+  :root{
+    --chassis:#171512;
+    --panel:#211C17;
+    --panel-raised:#2B241D;
+    --seam:#0E0C0A;
+    --amber:#E8A33D;
+    --amber-dim:#5A4423;
+    --teal:#3F9B93;
+    --teal-dim:#1F433F;
+    --red:#D6534A;
+    --red-dim:#5A2822;
+    --cream:#F0E6D3;
+    --muted:#8B8175;
+    --led-off:#3A342B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--chassis);
+    color:var(--cream);
+    font-family:'Segoe UI',Helvetica,Arial,sans-serif;
+    padding:20px 14px 60px;
+  }
+  .rx16{max-width:900px;margin:0 auto;}
+
+  .brandbar{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:2px solid var(--seam);
+    padding-bottom:14px;margin-bottom:18px;
+  }
+  .brandbar h1{
+    margin:0;font-size:26px;font-weight:800;letter-spacing:2px;
+    text-transform:uppercase;color:var(--cream);
+  }
+  .brandbar .tagline{
+    margin:2px 0 0;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--muted);
+  }
+  .platelabel{
+    font-family:'SF Mono',Consolas,Menlo,monospace;
+    font-size:11px;color:var(--amber);letter-spacing:2px;
+  }
+
+  .transport{
+    display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+    background:var(--panel);border:1px solid var(--seam);border-radius:8px;
+    padding:14px 16px;margin-bottom:16px;
+  }
+  .lcd{
+    font-family:'SF Mono',Consolas,Menlo,monospace;
+    background:#0D0B09;border:1px solid var(--seam);border-radius:4px;
+    padding:8px 12px;color:var(--amber);font-size:20px;letter-spacing:2px;
+    min-width:96px;text-align:center;
+  }
+  .lcd small{display:block;font-size:9px;color:var(--muted);letter-spacing:1px;margin-top:2px;}
+  .btn{
+    font-family:inherit;font-weight:700;font-size:12px;letter-spacing:1px;
+    text-transform:uppercase;color:var(--cream);
+    background:var(--panel-raised);border:1px solid var(--seam);border-radius:6px;
+    padding:10px 16px;cursor:pointer;transition:transform .05s ease;
+  }
+  .btn:active{transform:scale(0.96);}
+  .btn.play{background:var(--teal-dim);border-color:var(--teal);color:var(--teal);}
+  .btn.play.playing{background:var(--teal);color:#0D0B09;}
+  .btn.warn{background:var(--red-dim);border-color:var(--red);color:var(--red);}
+  .btn.small{padding:7px 11px;font-size:10px;}
+  .bpmwrap{display:flex;align-items:center;gap:6px;}
+  input[type=range]{accent-color:var(--amber);}
+  .growspacer{flex:1;}
+  label.miniLabel{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-right:4px;}
+
+  .deck{
+    background:var(--panel);border:1px solid var(--seam);border-radius:8px;
+    padding:14px;margin-bottom:14px;
+  }
+  .track{
+    display:grid;grid-template-columns:100px 1fr;gap:10px;align-items:center;
+    padding:6px 0;
+  }
+  .track + .track{border-top:1px solid var(--seam);}
+  .trackhead{display:flex;flex-direction:column;gap:4px;}
+  .trackname{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+  .trackctl{display:flex;gap:4px;}
+  .mutebtn{
+    width:22px;height:18px;font-size:9px;font-weight:700;border-radius:3px;
+    border:1px solid var(--seam);background:var(--panel-raised);color:var(--muted);cursor:pointer;
+  }
+  .mutebtn.active{background:var(--red);color:#0D0B09;border-color:var(--red);}
+  .steps{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;}
+  .step{
+    aspect-ratio:1/1;border-radius:4px;border:1px solid var(--seam);
+    background:var(--led-off);cursor:pointer;position:relative;
+  }
+  .step.beatmark{background:#43392A;}
+  .step.on{background:var(--amber);border-color:var(--amber);}
+  .step.melody-on{background:var(--teal);border-color:var(--teal);}
+  .step.playhead{box-shadow:0 0 0 2px var(--cream) inset;}
+  .step .notelabel{
+    position:absolute;bottom:1px;left:0;right:0;text-align:center;
+    font-size:7px;font-family:'SF Mono',Consolas,monospace;color:#0D0B09;font-weight:700;
+  }
+
+  .savebar{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    background:var(--panel);border:1px solid var(--seam);border-radius:8px;
+    padding:14px;margin-bottom:14px;
+  }
+  input[type=text]{
+    font-family:inherit;background:#0D0B09;border:1px solid var(--seam);border-radius:4px;
+    color:var(--cream);padding:9px 10px;font-size:13px;min-width:160px;
+  }
+  .patternlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .patterncard{
+    background:var(--panel-raised);border:1px solid var(--seam);border-radius:6px;
+    padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-width:130px;
+  }
+  .patterncard .pname{font-size:12px;font-weight:700;}
+  .patterncard .pmeta{font-size:10px;color:var(--muted);}
+  .patterncard .prow{display:flex;gap:6px;}
+  .empty{color:var(--muted);font-size:12px;padding:6px 0;}
+  .foot{text-align:center;font-size:10px;color:var(--muted);margin-top:20px;letter-spacing:1px;}
+</style>
+</head>
+<body>
+<div class="rx16">
+
+  <div class="brandbar">
+    <div>
+      <h1>RX-16 Groove Station</h1>
+      <p class="tagline">step sequencer &amp; synth · built for late-night loops</p>
+    </div>
+    <div class="platelabel">SER. NO. 0016</div>
+  </div>
+
+  <div class="transport">
+    <div class="lcd" id="bpmDisplay">096<small>BPM</small></div>
+    <input type="range" id="bpmSlider" min="60" max="200" value="96" style="width:120px;">
+    <button class="btn play" id="playBtn">▶ Play</button>
+    <button class="btn small" id="clearBtn">Clear</button>
+    <button class="btn small" id="randomBtn">Random</button>
+    <div class="growspacer"></div>
+    <div class="bpmwrap">
+      <label class="miniLabel">Master</label>
+      <input type="range" id="masterVol" min="0" max="1" step="0.01" value="0.85" style="width:90px;">
+    </div>
+  </div>
+
+  <div class="deck" id="drumDeck"></div>
+  <div class="deck" id="melodyDeck"></div>
+
+  <div class="savebar">
+    <input type="text" id="patternName" placeholder="Name this pattern" maxlength="24">
+    <button class="btn small" id="saveBtn">Save Pattern</button>
+    <span id="saveStatus" style="font-size:11px;color:var(--muted);"></span>
+  </div>
+  <div class="deck">
+    <label class="miniLabel">Saved patterns</label>
+    <div class="patternlist" id="patternList"><div class="empty">No saved patterns yet — build a beat and hit Save.</div></div>
+  </div>
+
+  <p class="foot">Sounds are synthesized live in your browser — nothing to download or install. Each person who opens this saves their own patterns.</p>
+</div>
+
+<script>
+(function(){
+  const STEPS = 16;
+  const DRUM_TRACKS = [
+    {id:'kick', name:'Kick'},
+    {id:'snare', name:'Snare'},
+    {id:'clap', name:'Clap'},
+    {id:'hatClosed', name:'Hat Cl'},
+    {id:'hatOpen', name:'Hat Op'},
+    {id:'tom', name:'Tom'},
+  ];
+  const SCALE = ['C4','D4','E4','F4','G4','A4','B4','C5'];
+  const NOTE_FREQ = {C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392.00,A4:440.00,B4:493.88,C5:523.25};
+
+  let state = {
+    bpm: 96,
+    tracks: {},
+    melody: new Array(STEPS).fill(null),
+    muted: {}
+  };
+  DRUM_TRACKS.forEach(t=>{ state.tracks[t.id] = new Array(STEPS).fill(false); state.muted[t.id]=false; });
+  state.muted.melody = false;
+
+  const storageAdapter = {
+    async get(key){
+      if(window.storage && window.storage.get){
+        try{ return await window.storage.get(key, false); }
+        catch(e){ return null; }
+      }
+      const raw = localStorage.getItem('rx16:'+key);
+      return raw ? {key, value: raw} : null;
+    },
+    async set(key, value){
+      if(window.storage && window.storage.set){
+        try{ return await window.storage.set(key, value, false); }
+        catch(e){ /* fall through to localStorage below */ }
+      }
+      localStorage.setItem('rx16:'+key, value);
+      return {key, value};
+    }
+  };
+
+  let audioCtx = null;
+  let masterGain = null;
+  let noiseBuffer = null;
+
+  function ensureAudio(){
+    if(!audioCtx){
+      audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = parseFloat(document.getElementById('masterVol').value);
+      masterGain.connect(audioCtx.destination);
+      noiseBuffer = makeNoiseBuffer();
+    }
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function makeNoiseBuffer(){
+    const len = audioCtx.sampleRate * 1;
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i=0;i<len;i++) data[i] = Math.random()*2-1;
+    return buf;
+  }
+
+  function noiseSrc(){
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+    return src;
+  }
+
+  function playKick(time, vol){
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(150,time);
+    osc.frequency.exponentialRampToValueAtTime(40, time+0.15);
+    gain.gain.setValueAtTime(vol, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time+0.28);
+    osc.connect(gain).connect(masterGain);
+    osc.start(time); osc.stop(time+0.3);
+  }
+  function playSnare(time, vol){
+    const src = noiseSrc();
+    const filt = audioCtx.createBiquadFilter();
+    filt.type='highpass'; filt.frequency.value=1000;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(vol, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time+0.18);
+    src.connect(filt).connect(gain).connect(masterGain);
+    src.start(time); src.stop(time+0.18);
+
+    const osc = audioCtx.createOscillator();
+    osc.type='triangle'; osc.frequency.value=180;
+    const oscGain = audioCtx.createGain();
+    oscGain.gain.setValueAtTime(vol*0.6, time);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, time+0.09);
+    osc.connect(oscGain).connect(masterGain);
+    osc.start(time); osc.stop(time+0.09);
+  }
+  function playClap(time, vol){
+    for(let i=0;i<3;i++){
+      const t = time + i*0.012;
+      const src = noiseSrc();
+      const filt = audioCtx.createBiquadFilter();
+      filt.type='bandpass'; filt.frequency.value=1200;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(vol*0.55,t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t+0.07);
+      src.connect(filt).connect(gain).connect(masterGain);
+      src.start(t); src.stop(t+0.07);
+    }
+  }
+  function playHat(time, vol, open){
+    const src = noiseSrc();
+    const filt = audioCtx.createBiquadFilter();
+    filt.type='highpass'; filt.frequency.value=7000;
+    const gain = audioCtx.createGain();
+    const dur = open ? 0.28 : 0.055;
+    gain.gain.setValueAtTime(vol*0.55, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time+dur);
+    src.connect(filt).connect(gain).connect(masterGain);
+    src.start(time); src.stop(time+dur);
+  }
+  function playTom(time, vol){
+    const osc = audioCtx.createOscillator();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(220,time);
+    osc.frequency.exponentialRampToValueAtTime(80,time+0.2);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(vol, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time+0.24);
+    osc.connect(gain).connect(masterGain);
+    osc.start(time); osc.stop(time+0.24);
+  }
+  function playSynth(note, time, vol, dur){
+    const freq = NOTE_FREQ[note];
+    if(!freq) return;
+    const osc = audioCtx.createOscillator();
+    osc.type='sawtooth';
+    osc.frequency.value = freq;
+    const filt = audioCtx.createBiquadFilter();
+    filt.type='lowpass'; filt.frequency.value=1800;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(vol*0.5, time+0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, time+dur*0.9);
+    osc.connect(filt).connect(gain).connect(masterGain);
+    osc.start(time); osc.stop(time+dur);
+  }
+
+  function playDrum(id, time, vol){
+    if(id==='kick') playKick(time,vol);
+    else if(id==='snare') playSnare(time,vol);
+    else if(id==='clap') playClap(time,vol);
+    else if(id==='hatClosed') playHat(time,vol,false);
+    else if(id==='hatOpen') playHat(time,vol,true);
+    else if(id==='tom') playTom(time,vol);
+  }
+
+  let isPlaying=false, currentStep=0, nextStepTime=0, timerID=null, visualStep=-1;
+  let scheduledHits = [];
+  const lookahead = 25.0, scheduleAhead = 0.1;
+
+  function secondsPerStep(){ return 60.0/state.bpm/4; }
+
+  function scheduler(){
+    while(nextStepTime < audioCtx.currentTime + scheduleAhead){
+      DRUM_TRACKS.forEach(t=>{
+        if(state.tracks[t.id][currentStep] && !state.muted[t.id]){
+          playDrum(t.id, nextStepTime, 0.9);
+        }
+      });
+      const note = state.melody[currentStep];
+      if(note && !state.muted.melody){
+        playSynth(note, nextStepTime, 0.8, secondsPerStep()*0.95);
+      }
+      scheduledHits.push({step: currentStep, time: nextStepTime});
+      nextStepTime += secondsPerStep();
+      currentStep = (currentStep+1) % STEPS;
+    }
+    timerID = setTimeout(scheduler, lookahead);
+  }
+
+  function visualLoop(){
+    if(!isPlaying) return;
+    const now = audioCtx.currentTime;
+    while(scheduledHits.length && scheduledHits[0].time <= now){
+      visualStep = scheduledHits.shift().step;
+      renderPlayhead();
+    }
+    requestAnimationFrame(visualLoop);
+  }
+
+  function renderPlayhead(){
+    document.querySelectorAll('.step').forEach(el=>{
+      el.classList.toggle('playhead', parseInt(el.dataset.step,10)===visualStep);
+    });
+  }
+
+  function startPlayback(){
+    ensureAudio();
+    isPlaying = true;
+    currentStep = 0;
+    nextStepTime = audioCtx.currentTime + 0.05;
+    scheduledHits = [];
+    scheduler();
+    visualLoop();
+    const btn = document.getElementById('playBtn');
+    btn.textContent = '■ Stop';
+    btn.classList.add('playing');
+  }
+  function stopPlayback(){
+    isPlaying = false;
+    clearTimeout(timerID);
+    visualStep=-1;
+    renderPlayhead();
+    const btn = document.getElementById('playBtn');
+    btn.textContent = '▶ Play';
+    btn.classList.remove('playing');
+  }
+
+  function buildDrumDeck(){
+    const deck = document.getElementById('drumDeck');
+    deck.innerHTML = '';
+    DRUM_TRACKS.forEach(t=>{
+      const row = document.createElement('div');
+      row.className='track';
+      const head = document.createElement('div');
+      head.className='trackhead';
+      head.innerHTML = `<div class="trackname">${t.name}</div>
+        <div class="trackctl"><button class="mutebtn" data-track="${t.id}">M</button></div>`;
+      const stepsWrap = document.createElement('div');
+      stepsWrap.className='steps';
+      for(let i=0;i<STEPS;i++){
+        const s = document.createElement('div');
+        s.className='step'+(((i%4)===0)?' beatmark':'');
+        s.dataset.step = i;
+        s.dataset.track = t.id;
+        stepsWrap.appendChild(s);
+      }
+      row.appendChild(head); row.appendChild(stepsWrap);
+      deck.appendChild(row);
+    });
+    deck.addEventListener('click', onDrumClick);
+  }
+
+  function buildMelodyDeck(){
+    const deck = document.getElementById('melodyDeck');
+    deck.innerHTML = '';
+    const row = document.createElement('div');
+    row.className='track';
+    row.innerHTML = `<div class="trackhead"><div class="trackname">Melody</div>
+      <div class="trackctl"><button class="mutebtn" data-track="melody">M</button></div></div>`;
+    const stepsWrap = document.createElement('div');
+    stepsWrap.className='steps';
+    for(let i=0;i<STEPS;i++){
+      const s = document.createElement('div');
+      s.className='step'+(((i%4)===0)?' beatmark':'');
+      s.dataset.step=i;
+      s.dataset.melody='1';
+      stepsWrap.appendChild(s);
+    }
+    row.appendChild(stepsWrap);
+    deck.appendChild(row);
+    deck.addEventListener('click', onMelodyClick);
+  }
+
+  function onDrumClick(e){
+    const target = e.target;
+    if(target.classList.contains('mutebtn')){
+      const id = target.dataset.track;
+      state.muted[id] = !state.muted[id];
+      target.classList.toggle('active', state.muted[id]);
+      return;
+    }
+    if(target.classList.contains('step')){
+      const id = target.dataset.track;
+      const i = parseInt(target.dataset.step,10);
+      state.tracks[id][i] = !state.tracks[id][i];
+      target.classList.toggle('on', state.tracks[id][i]);
+    }
+  }
+
+  function onMelodyClick(e){
+    const target = e.target;
+    if(target.classList.contains('mutebtn')){
+      state.muted.melody = !state.muted.melody;
+      target.classList.toggle('active', state.muted.melody);
+      return;
+    }
+    if(target.classList.contains('step')){
+      const i = parseInt(target.dataset.step,10);
+      const cur = state.melody[i];
+      let next;
+      if(cur===null) next = SCALE[0];
+      else {
+        const idx = SCALE.indexOf(cur);
+        next = (idx>=0 && idx<SCALE.length-1) ? SCALE[idx+1] : null;
+      }
+      state.melody[i] = next;
+      target.classList.toggle('melody-on', !!next);
+      target.innerHTML = next ? `<span class="notelabel">${next}</span>` : '';
+    }
+  }
+
+  function renderFromState(){
+    document.querySelectorAll('#drumDeck .step').forEach(el=>{
+      const id = el.dataset.track, i = parseInt(el.dataset.step,10);
+      el.classList.toggle('on', !!state.tracks[id][i]);
+    });
+    document.querySelectorAll('#drumDeck .mutebtn').forEach(b=>{
+      b.classList.toggle('active', !!state.muted[b.dataset.track]);
+    });
+    document.querySelectorAll('#melodyDeck .step').forEach(el=>{
+      const i = parseInt(el.dataset.step,10);
+      const note = state.melody[i];
+      el.classList.toggle('melody-on', !!note);
+      el.innerHTML = note ? `<span class="notelabel">${note}</span>` : '';
+    });
+    document.querySelectorAll('#melodyDeck .mutebtn').forEach(b=>{
+      b.classList.toggle('active', !!state.muted.melody);
+    });
+    document.getElementById('bpmSlider').value = state.bpm;
+    document.getElementById('bpmDisplay').innerHTML = String(state.bpm).padStart(3,'0')+'<small>BPM</small>';
+  }
+
+  document.getElementById('playBtn').addEventListener('click', ()=>{
+    if(isPlaying) stopPlayback(); else startPlayback();
+  });
+  document.getElementById('clearBtn').addEventListener('click', ()=>{
+    DRUM_TRACKS.forEach(t=> state.tracks[t.id] = new Array(STEPS).fill(false));
+    state.melody = new Array(STEPS).fill(null);
+    renderFromState();
+    saveSession();
+  });
+  document.getElementById('randomBtn').addEventListener('click', ()=>{
+    DRUM_TRACKS.forEach(t=>{
+      for(let i=0;i<STEPS;i++){
+        let chance = t.id==='kick' ? 0.28 : t.id==='hatClosed' ? 0.45 : 0.18;
+        state.tracks[t.id][i] = Math.random() < chance;
+      }
+    });
+    state.tracks.kick[0] = true;
+    renderFromState();
+    saveSession();
+  });
+  document.getElementById('bpmSlider').addEventListener('input', (e)=>{
+    state.bpm = parseInt(e.target.value,10);
+    document.getElementById('bpmDisplay').innerHTML = String(state.bpm).padStart(3,'0')+'<small>BPM</small>';
+    saveSession();
+  });
+  document.getElementById('masterVol').addEventListener('input', (e)=>{
+    if(masterGain) masterGain.gain.value = parseFloat(e.target.value);
+  });
+
+  async function saveSession(){
+    try{
+      await storageAdapter.set('current-session', JSON.stringify(state));
+    }catch(err){ console.error('autosave failed', err); }
+  }
+
+  async function loadSession(){
+    try{
+      const res = await storageAdapter.get('current-session');
+      if(res && res.value){
+        const loaded = JSON.parse(res.value);
+        state = Object.assign(state, loaded);
+        renderFromState();
+      }
+    }catch(err){ /* nothing saved yet */ }
+  }
+
+  async function savePattern(){
+    const nameInput = document.getElementById('patternName');
+    const name = nameInput.value.trim();
+    const statusEl = document.getElementById('saveStatus');
+    if(!name){ statusEl.textContent = 'Give it a name first.'; return; }
+    try{
+      let list = [];
+      try{
+        const res = await storageAdapter.get('patterns-all');
+        if(res && res.value) list = JSON.parse(res.value);
+      }catch(e){ list = []; }
+      list = list.filter(p=>p.name !== name);
+      list.push({name, bpm: state.bpm, tracks: state.tracks, melody: state.melody, savedAt: Date.now()});
+      await storageAdapter.set('patterns-all', JSON.stringify(list));
+      statusEl.textContent = 'Saved.';
+      nameInput.value='';
+      renderPatternList(list);
+    }catch(err){
+      statusEl.textContent = 'Could not save — try again.';
+    }
+  }
+
+  function renderPatternList(list){
+    const wrap = document.getElementById('patternList');
+    if(!list || !list.length){
+      wrap.innerHTML = '<div class="empty">No saved patterns yet — build a beat and hit Save.</div>';
+      return;
+    }
+    wrap.innerHTML='';
+    list.sort((a,b)=>b.savedAt-a.savedAt).forEach(p=>{
+      const card = document.createElement('div');
+      card.className='patterncard';
+      const date = new Date(p.savedAt);
+      card.innerHTML = `<div class="pname">${escapeHtml(p.name)}</div>
+        <div class="pmeta">${p.bpm} BPM</div>
+        <div class="prow">
+          <button class="btn small" data-load="${escapeHtml(p.name)}">Load</button>
+          <button class="btn small warn" data-del="${escapeHtml(p.name)}">Del</button>
+        </div>`;
+      wrap.appendChild(card);
+    });
+    wrap.querySelectorAll('[data-load]').forEach(b=>{
+      b.addEventListener('click', ()=>loadPattern(b.dataset.load));
+    });
+    wrap.querySelectorAll('[data-del]').forEach(b=>{
+      b.addEventListener('click', ()=>deletePattern(b.dataset.del));
+    });
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  async function loadPatterns(){
+    try{
+      const res = await storageAdapter.get('patterns-all');
+      const list = (res && res.value) ? JSON.parse(res.value) : [];
+      renderPatternList(list);
+    }catch(err){
+      renderPatternList([]);
+    }
+  }
+
+  async function loadPattern(name){
+    try{
+      const res = await storageAdapter.get('patterns-all');
+      const list = (res && res.value) ? JSON.parse(res.value) : [];
+      const p = list.find(x=>x.name===name);
+      if(!p) return;
+      state.bpm = p.bpm;
+      state.tracks = p.tracks;
+      state.melody = p.melody;
+      renderFromState();
+      saveSession();
+      document.getElementById('saveStatus').textContent = `Loaded "${name}".`;
+    }catch(err){}
+  }
+
+  async function deletePattern(name){
+    try{
+      const res = await storageAdapter.get('patterns-all');
+      let list = (res && res.value) ? JSON.parse(res.value) : [];
+      list = list.filter(p=>p.name!==name);
+      await storageAdapter.set('patterns-all', JSON.stringify(list));
+      renderPatternList(list);
+    }catch(err){}
+  }
+
+  document.getElementById('saveBtn').addEventListener('click', savePattern);
+
+  buildDrumDeck();
+  buildMelodyDeck();
+  renderFromState();
+  loadSession();
+  loadPatterns();
+})();
+</script>
+</body>
+</html>
